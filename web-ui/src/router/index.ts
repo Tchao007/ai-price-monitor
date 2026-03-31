@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+﻿import { createRouter, createWebHistory } from 'vue-router'
 import MainLayout from '@/layouts/MainLayout.vue'
 import { useAuth } from '@/composables/useAuth'
 
@@ -18,7 +18,7 @@ const routes = [
         path: 'tasks',
         name: 'Tasks',
         component: () => import('@/views/TasksView.vue'),
-        meta: { title: '任务管理', requiresAuth: true },
+        meta: { title: '闲鱼任务', requiresAuth: true },
       },
       {
         path: 'jd',
@@ -30,7 +30,13 @@ const routes = [
         path: 'accounts',
         name: 'Accounts',
         component: () => import('@/views/AccountsView.vue'),
-        meta: { title: '账号管理', requiresAuth: true },
+        meta: { title: '闲鱼账号', requiresAuth: true },
+      },
+      {
+        path: 'jd-accounts',
+        name: 'JdAccounts',
+        component: () => import('@/views/JdAccountsView.vue'),
+        meta: { title: '京东账号', requiresAuth: true },
       },
       {
         path: 'results',
@@ -66,9 +72,8 @@ const router = createRouter({
 
 router.beforeEach((to, _from, next) => {
   const { isAuthenticated } = useAuth()
-  
-  // Set document title
-  document.title = `${to.meta.title} - AI 价格监控平台` || 'AI 价格监控平台'
+
+  document.title = `${to.meta.title || 'AI 价格监控平台'} - AI 价格监控平台`
 
   if (to.meta.requiresAuth && !isAuthenticated.value) {
     next({ name: 'Login', query: { redirect: to.fullPath } })

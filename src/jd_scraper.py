@@ -76,6 +76,78 @@ def _build_output_path(keyword: str, platform: str) -> str:
     return os.path.join("jsonl", build_result_filename(keyword, platform))
 
 
+def _load_cookie_payload(path: str) -> Optional[dict]:
+    if not path or not os.path.exists(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as file:
+            payload = json.load(file)
+    except Exception as exc:
+        print(f"加载京东账号 Cookie 失败: {exc}")
+        return None
+
+    if isinstance(payload, list):
+        return {"cookies": payload}
+    if isinstance(payload, dict):
+        if isinstance(payload.get("cookies"), list):
+            return payload
+        return {"cookies": [payload]} if payload.get("name") else None
+    return None
+
+
+def _normalize_cookie(cookie: dict) -> Optional[dict]:
+    if not isinstance(cookie, dict):
+        return None
+
+    name = cookie.get("name")
+    value = cookie.get("value")
+    if not name or value is None:
+        return None
+
+    normalized = {
+        "name": str(name),
+        "value": str(value),
+        "path": cookie.get("path") or "/",
+        "httpOnly": bool(cookie.get("httpOnly", False)),
+        "secure": bool(cookie.get("secure", False)),
+        "sameSite": cookie.get("sameSite") or "Lax",
+    }
+
+    domain = cookie.get("domain")
+    url = cookie.get("url")
+    if domain:
+        normalized["domain"] = str(domain)
+    elif url:
+        normalized["url"] = str(url)
+    else:
+        normalized["domain"] = ".jd.com"
+
+    expires = cookie.get("expires")
+    if expires not in (None, "", -1):
+        try:
+            normalized["expires"] = float(expires)
+        except (TypeError, ValueError):
+            pass
+
+    return normalized
+
+
+async def _apply_jd_account_state(context, account_state_file: Optional[str]) -> None:
+    payload = _load_cookie_payload(account_state_file or "")
+    if not payload:
+        return
+
+    cookies = [
+        normalized
+        for normalized in (_normalize_cookie(cookie) for cookie in payload.get("cookies", []))
+        if normalized
+    ]
+    if not cookies:
+        return
+
+    await context.add_cookies(cookies)
+
+
 def _load_price_history(keyword: str, platform: str) -> Dict[str, str]:
     history: Dict[str, str] = {}
     output_filename = _build_output_path(keyword, platform)
@@ -162,6 +234,7 @@ async def _extract_detail_payload(page, item_data: dict) -> dict:
 async def scrape_jd(task_config: dict, debug_limit: int = 0):
     keyword = task_config["keyword"]
     platform = "jd"
+    account_state_file = task_config.get("account_state_file")
     max_pages = int(task_config.get("max_pages", 1) or 1)
     analyze_images = bool(task_config.get("analyze_images", True))
     decision_mode = str(task_config.get("decision_mode", "keyword")).strip().lower()
@@ -185,6 +258,7 @@ async def scrape_jd(task_config: dict, debug_limit: int = 0):
             viewport={"width": 1440, "height": 960},
             locale="zh-CN",
         )
+        await _apply_jd_account_state(context, account_state_file)
         page = await context.new_page()
 
         try:
