@@ -21,6 +21,12 @@ const routes = [
         meta: { title: '任务管理', requiresAuth: true },
       },
       {
+        path: 'jd',
+        name: 'JdTasks',
+        component: () => import('@/views/JdTasksView.vue'),
+        meta: { title: '京东监控', requiresAuth: true },
+      },
+      {
         path: 'accounts',
         name: 'Accounts',
         component: () => import('@/views/AccountsView.vue'),
@@ -62,7 +68,7 @@ router.beforeEach((to, _from, next) => {
   const { isAuthenticated } = useAuth()
   
   // Set document title
-  document.title = `${to.meta.title} - 闲鱼智能监控` || '闲鱼智能监控'
+  document.title = `${to.meta.title} - AI 价格监控平台` || 'AI 价格监控平台'
 
   if (to.meta.requiresAuth && !isAuthenticated.value) {
     next({ name: 'Login', query: { redirect: to.fullPath } })

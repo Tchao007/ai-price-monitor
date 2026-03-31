@@ -176,6 +176,9 @@ class FailureGuard:
         )
         self.tz_name = tz_name or os.getenv("TASK_FAILURE_TZ") or "Asia/Shanghai"
 
+    def _lock_path(self) -> str:
+        return f"{self.path}.lock"
+
     def _load(self) -> dict:
         data = _read_json_file(self.path)
         if "tasks" not in data or not isinstance(data.get("tasks"), dict):
@@ -188,9 +191,10 @@ class FailureGuard:
 
     def _update_task(self, task_key: str, updater) -> dict:
         _ensure_parent_dir(self.path)
-        with open(self.path, "a+", encoding="utf-8") as fh:
+        lock_path = self._lock_path()
+        _ensure_parent_dir(lock_path)
+        with open(lock_path, "a+", encoding="utf-8") as fh:
             with _FileLock(fh):
-                fh.seek(0)
                 data = self._load()
                 tasks = data.setdefault("tasks", {})
                 entry = tasks.get(task_key) or {}

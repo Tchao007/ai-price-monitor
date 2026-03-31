@@ -19,6 +19,10 @@ import {
 
 const props = defineProps<{
   accountOptions?: { name: string; path: string }[]
+  defaultPlatform?: 'xianyu' | 'jd'
+  hidePlatformSelect?: boolean
+  buttonLabel?: string
+  dialogTitle?: string
 }>()
 
 const emit = defineEmits<{
@@ -119,16 +123,18 @@ watch(pollingError, (value) => {
 <template>
   <Dialog v-model:open="isFormOpen">
     <DialogTrigger as-child>
-      <Button>+ 创建新任务</Button>
+      <Button>{{ buttonLabel || '+ 创建新任务' }}</Button>
     </DialogTrigger>
     <DialogContent class="sm:max-w-[640px] max-h-[85vh] overflow-y-auto">
       <DialogHeader>
-        <DialogTitle>创建新监控任务（AI或KeyWord）</DialogTitle>
+        <DialogTitle>{{ dialogTitle || '创建新监控任务（AI或KeyWord）' }}</DialogTitle>
       </DialogHeader>
       <TaskForm
         mode="create"
         :account-options="accountOptions"
         :default-account="defaultAccountPath"
+        :default-platform="defaultPlatform"
+        :hide-platform-select="hidePlatformSelect"
         @submit="(data) => handleCreateTask(data as TaskGenerateRequest)"
       />
       <DialogFooter>

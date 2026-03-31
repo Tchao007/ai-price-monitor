@@ -18,6 +18,8 @@ const props = defineProps<{
   initialData?: Task | null
   accountOptions?: { name: string; path: string }[]
   defaultAccount?: string
+  defaultPlatform?: 'xianyu' | 'jd'
+  hidePlatformSelect?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -60,7 +62,7 @@ watchEffect(() => {
   } else {
     form.value = {
       task_name: '',
-      platform: 'xianyu',
+      platform: props.defaultPlatform || 'xianyu',
       keyword: '',
       description: '',
       analyze_images: true,
@@ -90,7 +92,9 @@ function handleSubmit() {
   }
 
   const decisionMode = form.value.decision_mode || 'ai'
-  const platform = form.value.platform || 'xianyu'
+  const platform = props.hidePlatformSelect
+    ? (props.defaultPlatform || form.value.platform || 'xianyu')
+    : (form.value.platform || 'xianyu')
   if (decisionMode === 'ai' && !String(form.value.description || '').trim()) {
     toast({
       title: '信息不完整',
@@ -157,7 +161,7 @@ function handleSubmit() {
         <Label for="task-name" class="text-right">任务名称</Label>
         <Input id="task-name" v-model="form.task_name" class="col-span-3" placeholder="例如：索尼 A7M4 相机" required />
       </div>
-      <div class="grid grid-cols-4 items-center gap-4">
+      <div v-if="!hidePlatformSelect" class="grid grid-cols-4 items-center gap-4">
         <Label class="text-right">监控平台</Label>
         <div class="col-span-3">
           <Select v-model="form.platform">
